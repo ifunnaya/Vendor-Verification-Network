@@ -1,0 +1,253 @@
+# Decentralized Supplier Registry DAO (DSR-DAO) Smart Contract
+## Overview
+The DSR-DAO is a blockchain-based governance system built on the Stacks blockchain that enables decentralized management, verification, and maintenance of a trusted supplier registry. Members can propose suppliers for verification, vote on proposals, and maintain quality standards through collaborative governance mechanisms.
+
+## Features
+###  **Decentralized Governance**
+- Member-based voting system with weighted governance tokens
+- Proposal creation and execution system
+- Quorum requirements for democratic decision-making
+- Emergency governance functions for critical situations
+
+###  **Membership Management**
+- Self-registration for DAO membership
+- Governance token allocation and enhancement
+- Reputation scoring system
+- Member status tracking and statistics
+###  **Supplier Registry**
+- Comprehensive supplier verification system
+- Business metadata storage (name, category, ratings)
+- Quality rating system with community voting
+- Registration and update tracking
+###  **Proposal System**
+- Add new suppliers to the registry
+- Remove existing suppliers from the registry
+- Time-limited voting periods
+- Automated proposal execution upon approval
+
+## Smart Contract Architecture
+### Constants & Configuration
+
+```clarity
+;; Governance Parameters
+proposal-voting-duration: 144 blocks (~24 hours)
+minimum-quorum-percentage: 51% participation required
+minimum-voting-power-required: 100 tokens
+maximum-supplier-rating: 100 (scale 1-100)
+founder-voting-power: 1000 tokens
+```
+### Data Structures
+#### Supplier Registry
+```clarity
+{
+    business-name: string-ascii(50),
+    industry-category: string-ascii(30),
+    verification-status: bool,
+    quality-rating: uint,
+    registration-block: uint,
+    last-updated-block: uint,
+    total-rating-votes: uint
+}
+```
+#### DAO Membership
+```clarity
+{
+    governance-tokens: uint,
+    reputation-score: uint,
+    registration-timestamp: uint,
+    proposals-created: uint,
+    votes-cast: uint,
+    member-status: bool
+}
+```
+#### Governance Proposals
+```clarity
+{
+    proposal-creator: principal,
+    action-type: string-ascii(20),
+    target-supplier-address: principal,
+    proposed-supplier-info: {...},
+    proposal-description: string-ascii(500),
+    supporting-votes: uint,
+    opposing-votes: uint,
+    voting-start-block: uint,
+    voting-end-block: uint,
+    execution-status: bool,
+    approval-status: bool,
+    total-participants: uint
+}
+```
+## Core Functions
+### Membership Functions
+#### `register-as-dao-member`
+```clarity
+(register-as-dao-member (initial-governance-tokens uint))
+```
+- Register as a new DAO member with initial governance tokens
+- Creates membership record with reputation score
+- Updates total member count
+
+#### `enhance-voting-power`
+```clarity
+(enhance-voting-power (additional-tokens uint))
+```
+- Increase governance tokens for existing members
+- Enhances voting power in proposals
+
+### Proposal Functions
+#### `create-supplier-addition-proposal`
+```clarity
+(create-supplier-addition-proposal 
+    (target-supplier-address principal)
+    (business-name string-ascii(50))
+    (industry-category string-ascii(30))
+    (proposal-rationale string-ascii(500)))
+```
+- Propose adding a new supplier to the registry
+- Requires minimum voting power
+- Creates time-limited voting period
+
+#### `create-supplier-removal-proposal`
+```clarity
+(create-supplier-removal-proposal 
+    (target-supplier-address principal)
+    (removal-justification string-ascii(500)))
+```
+- Propose removing an existing supplier
+- Requires justification for removal
+- Subject to DAO voting process
+
+### Voting Functions
+#### `cast-governance-vote`
+```clarity
+(cast-governance-vote (proposal-identifier uint) (vote-support bool))
+```
+- Cast weighted vote on active proposals
+- Prevents double voting
+- Updates vote tallies and statistics
+
+#### `execute-governance-proposal`
+```clarity
+(execute-governance-proposal (proposal-identifier uint))
+```
+- Execute approved proposals after voting period
+- Requires quorum participation
+- Automatically adds/removes suppliers based on outcome
+
+### Supplier Management
+#### `update-supplier-quality-rating`
+```clarity
+(update-supplier-quality-rating 
+    (supplier-address principal) 
+    (new-quality-rating uint))
+```
+- Update quality ratings for verified suppliers
+- Community-driven rating system
+- Tracks rating vote history
+
+### Read-Only Functions
+
+- `get-supplier-information`: Retrieve supplier details
+- `get-member-profile`: View member information
+- `get-proposal-details`: Check proposal status
+- `check-supplier-verification-status`: Verify supplier status
+- `calculate-required-quorum`: Get current quorum requirements
+- `check-proposal-voting-eligibility`: Validate voting rights
+
+## Error Codes
+### Authorization & Validation (100-199)
+- `ERR-UNAUTHORIZED-ACCESS (100)`: Insufficient permissions
+- `ERR-SUPPLIER-NOT-FOUND (101)`: Supplier doesn't exist
+- `ERR-SUPPLIER-ALREADY-EXISTS (102)`: Duplicate supplier
+- `ERR-MEMBER-NOT-REGISTERED (104)`: Invalid member
+- `ERR-INSUFFICIENT-VOTING-TOKENS (106)`: Not enough tokens
+
+### Proposal Management (200-299)
+- `ERR-PROPOSAL-NOT-FOUND (200)`: Invalid proposal ID
+- `ERR-PROPOSAL-ALREADY-VOTED (201)`: Duplicate vote attempt
+- `ERR-PROPOSAL-VOTING-ENDED (202)`: Voting period expired
+- `ERR-PROPOSAL-QUORUM-NOT-REACHED (205)`: Insufficient participation
+
+### Parameter Validation (300-399)
+- `ERR-INVALID-RATING-VALUE (300)`: Rating out of range
+- `ERR-INVALID-STRING-LENGTH (301)`: String length violation
+- `ERR-INVALID-VOTING-POWER (302)`: Invalid token amount
+- `ERR-INVALID-PRINCIPAL (304)`: Invalid address
+
+## Deployment & Usage
+### Prerequisites
+- Clarinet CLI installed
+- Stacks wallet configured
+- STX tokens for deployment
+
+### Deployment Steps
+1. **Clone and Setup**
+```bash
+git clone <repository-url>
+cd dsr-dao
+clarinet check
+```
+2. **Deploy Contract**
+```bash
+clarinet deploy --network testnet
+```
+3. **Initialize DAO**
+The contract deployer automatically becomes the founding member with 1000 governance tokens.
+### Interaction Examples
+#### Join the DAO
+```clarity
+(contract-call? .dsr-dao register-as-dao-member u500)
+```
+#### Propose New Supplier
+```clarity
+(contract-call? .dsr-dao create-supplier-addition-proposal 
+    'SP1ABC... 
+    "TechCorp Solutions" 
+    "Technology" 
+    "High-quality tech supplier with proven track record")
+```
+#### Vote on Proposal
+```clarity
+(contract-call? .dsr-dao cast-governance-vote u1 true)
+```
+#### Execute Approved Proposal
+```clarity
+(contract-call? .dsr-dao execute-governance-proposal u1)
+```
+## Governance Model
+### Voting Mechanism
+- **Weighted Voting**: Votes weighted by governance token holdings
+- **Quorum Requirements**: Minimum 51% member participation
+- **Time Limits**: 144 blocks (~24 hours) voting period
+- **Anti-Spam**: Minimum token requirements for participation
+
+### Proposal Lifecycle
+1. **Creation**: Member creates proposal with rationale
+2. **Voting**: Members cast weighted votes during voting period
+3. **Execution**: Automated execution if approved and quorum met
+4. **Record**: Permanent record of all votes and outcomes
+
+### Emergency Powers
+The contract deployer retains emergency powers for:
+- Emergency supplier removal
+- Emergency member suspension
+- Critical security situations
+
+## Security Features
+### Input Validation
+- Principal address validation
+- String length constraints
+- Numerical bounds checking
+- Type safety enforcement
+
+### Access Controls
+- Member-only functions
+- Voting power requirements
+- Time-based restrictions
+- Emergency override capabilities
+
+### State Protection
+- Double-voting prevention
+- Proposal execution locks
+- Member status validation
+- Registry integrity checks
